@@ -76,4 +76,41 @@ class MonsterVersionInfoTest {
     void ignoresUnparseableProductVersions() {
         assertTrue(MonsterVersionInfo.fromProductVersion("not-a-version").isEmpty());
     }
+
+    @Test
+    void communityPatch3ReleaseKeepsTheSi2InPlaceOfTheSit() {
+        MonsterVersionInfo info = MonsterVersionInfo.fromProductVersion("2.0.52.0").orElseThrow();
+
+        assertEquals("Community patch 3", info.label());
+        assertEquals(499, info.suggestedPodLimit());
+        assertEquals(TrackRules.CP3, info.trackRules());
+    }
+
+    @Test
+    void communityPatch4BetasBefore2052_4KeepCommunityPatch3TrackRules() {
+        MonsterVersionInfo info = MonsterVersionInfo.fromProductVersion("2.0.52.2").orElseThrow();
+
+        assertEquals("Community patch 4 beta", info.label());
+        assertEquals(499, info.suggestedPodLimit());
+        assertEquals(TrackRules.CP3, info.trackRules());
+    }
+
+    @Test
+    void communityPatch4From2052_4ListsEverySituationFile() {
+        for (String version : new String[] {"2.0.52.4", "2.0.52.5", "2.0.53.0"}) {
+            MonsterVersionInfo info = MonsterVersionInfo.fromProductVersion(version).orElseThrow();
+
+            assertEquals("Community patch 4", info.label());
+            assertEquals("Community patch 4 version " + version, info.displayLabel());
+            assertEquals(499, info.suggestedPodLimit());
+            assertEquals(TrackRules.CP4, info.trackRules());
+        }
+    }
+
+    @Test
+    void olderBuildsUseCommunityPatch3TrackRules() {
+        for (String version : new String[] {"1.0.0.0", "2.0.41.0", "2.0.42.0", "2.0.50.0"}) {
+            assertEquals(TrackRules.CP3, MonsterVersionInfo.fromProductVersion(version).orElseThrow().trackRules());
+        }
+    }
 }

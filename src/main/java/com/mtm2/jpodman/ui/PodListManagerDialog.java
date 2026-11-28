@@ -406,8 +406,15 @@ public final class PodListManagerDialog extends JDialog {
             if (conflicts.hasConflicts()) {
                 JOptionPane.showMessageDialog(
                         this,
-                        "The following SIT/SI2/TRK files have name conflicts:\n" + conflicts.warningText(),
+                        "The following SIT/SI2/SI3/TRK files have name conflicts:\n" + conflicts.warningText(),
                         "POD Resource Conflicts",
+                        JOptionPane.WARNING_MESSAGE);
+            }
+            if (conflicts.exceedsTrackLimit()) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        conflicts.trackLimitWarning(),
+                        "Track Limit Warning",
                         JOptionPane.WARNING_MESSAGE);
             }
             SavedPodListService.writeExistingToPodIni(owner.gameRootPath(), entriesToWrite, preferences.podLimit());

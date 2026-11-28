@@ -94,7 +94,17 @@ public final class MonsterExeDetector {
         }
     }
 
+    /**
+     * The Windows API reads the version resource on Windows; elsewhere, or when it fails,
+     * the resource is read from the file itself, so CP3 and CP4 are told apart everywhere.
+     */
     private static Optional<MonsterVersionInfo> readProductVersionInfo(Path executable) {
+        return readWindowsProductVersion(executable)
+                .or(() -> PeProductVersionReader.readProductVersion(executable))
+                .flatMap(MonsterVersionInfo::fromProductVersion);
+    }
+
+    private static Optional<String> readWindowsProductVersion(Path executable) {
         if (!isWindows()) {
             return Optional.empty();
         }
@@ -103,8 +113,8 @@ public final class MonsterExeDetector {
             Method method = readerClass.getMethod("readProductVersion", Path.class);
             @SuppressWarnings("unchecked")
             Optional<String> productVersion = (Optional<String>) method.invoke(null, executable);
-            return productVersion.flatMap(MonsterVersionInfo::fromProductVersion);
-        } catch (ReflectiveOperationException | LinkageError ex) {
+            return productVersion.filter(value -> MonsterVersionInfo.fromProductVersion(value).isPresent());
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
             return Optional.empty();
         }
     }

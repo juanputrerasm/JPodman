@@ -53,4 +53,18 @@ class SitTrackNameParserTest {
     void fallsBackToEntryTitle() {
         assertEquals("HOMESTEAD", SitTrackNameParser.displayName("no label".getBytes(StandardCharsets.ISO_8859_1), "TRK/HOMESTEAD.SIT"));
     }
+
+    @Test
+    void readsSi3TrackNamesAndFallsBackToTheSi3Stem() {
+        byte[] bytes = "big.lvl\n!Race Track Name\nBig World\n".getBytes(StandardCharsets.ISO_8859_1);
+        assertEquals("Big World", SitTrackNameParser.displayName(bytes, "WORLD/BIG.SI3"));
+        assertEquals("BIG", SitTrackNameParser.displayName("big.lvl\n".getBytes(StandardCharsets.ISO_8859_1), "WORLD/BIG.SI3"));
+    }
+
+    @Test
+    void levelNameIsTheFirstTokenOfLineOneCutAtTheFirstDot() {
+        assertEquals("VALPO4", SitTrackNameParser.levelName("valpo4.lvl 3\r\nrest".getBytes(StandardCharsets.ISO_8859_1)));
+        assertEquals("DRAG", SitTrackNameParser.levelName("  levels\\drag.v2.lvl\n".getBytes(StandardCharsets.ISO_8859_1)));
+        assertEquals(null, SitTrackNameParser.levelName("\nsecond".getBytes(StandardCharsets.ISO_8859_1)));
+    }
 }

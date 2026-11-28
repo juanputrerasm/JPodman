@@ -15,6 +15,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PodResourceConflictServiceTest {
     @TempDir
@@ -38,7 +39,7 @@ class PodResourceConflictServiceTest {
         writePod(tempDir.resolve("legacy.pod"), List.of(entry("WORLD/DEMO.SIT")));
         writePod(tempDir.resolve("other.pod"), List.of(entry("WORLD/OTHER.SIT")));
 
-        ConflictResult result = detect("hd.pod", "legacy.pod", "other.pod");
+        ConflictResult result = detect(TrackRules.CP3, "hd.pod", "legacy.pod", "other.pod");
 
         assertEquals(List.of("DEMO.SI2"), result.conflictsFor("hd.pod"));
         assertEquals(List.of("DEMO.SIT"), result.conflictsFor("legacy.pod"));
@@ -48,10 +49,70 @@ class PodResourceConflictServiceTest {
     }
 
     @Test
+    void underCommunityPatch4SitSi2AndSi3OfOneStemAreDifferentTracks() throws IOException {
+        writePod(tempDir.resolve("hd.pod"), List.of(entry("WORLD/DEMO.SI2")));
+        writePod(tempDir.resolve("legacy.pod"), List.of(entry("WORLD/DEMO.SIT")));
+        writePod(tempDir.resolve("v6.pod"), List.of(entry("WORLD/DEMO.SI3")));
+
+        ConflictResult result = detect(TrackRules.CP4, "hd.pod", "legacy.pod", "v6.pod");
+
+        assertFalse(result.hasConflicts());
+        assertEquals(3, result.trackCount());
+    }
+
+    @Test
+    void si3NeverJoinsTheSitAndSi2UnderCommunityPatch3() throws IOException {
+        writePod(tempDir.resolve("v6.pod"), List.of(entry("WORLD/DEMO.SI3")));
+        writePod(tempDir.resolve("legacy.pod"), List.of(entry("WORLD/DEMO.SIT"), entry("WORLD/DEMO.SI2")));
+
+        assertFalse(detect(TrackRules.CP3, "v6.pod", "legacy.pod").hasConflicts());
+    }
+
+    @Test
+    void detectsSi3ConflictsAcrossPods() throws IOException {
+        writePod(tempDir.resolve("one.pod"), List.of(entry("WORLD/BIG.SI3")));
+        writePod(tempDir.resolve("two.pod"), List.of(entry("WORLD/big.si3")));
+
+        ConflictResult result = detect("one.pod", "two.pod");
+
+        assertEquals(List.of("BIG.SI3"), result.conflictingResourceTitles());
+        assertEquals(List.of("BIG.SI3"), result.conflictsFor("two.pod"));
+    }
+
+    @Test
     void podShippingBothSitAndSi2OfOneStemDoesNotConflictWithItself() throws IOException {
         writePod(tempDir.resolve("dual.pod"), List.of(entry("WORLD/DEMO.SIT"), entry("WORLD/DEMO.SI2")));
 
-        assertFalse(detect("dual.pod").hasConflicts());
+        assertFalse(detect(TrackRules.CP3, "dual.pod").hasConflicts());
+        assertFalse(detect(TrackRules.CP4, "dual.pod").hasConflicts());
+    }
+
+    @Test
+    void warnsWhenTheMountedTracksPassTheCommunityPatch4Limit() throws IOException {
+        List<PodEntry> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 2000; i++) {
+            many.add(entry("T" + i + ".SIT"));
+        }
+        writePod(tempDir.resolve("many.pod"), many);
+        writePod(tempDir.resolve("more.pod"), List.of(
+                entry("A.SIT"), entry("A.SI2"), entry("A.SI3"), entry("B.TRK")));
+        List<PodEntry> rest = new java.util.ArrayList<>();
+        for (int i = 0; i < 46; i++) {
+            rest.add(entry("R" + i + ".SI3"));
+        }
+        writePod(tempDir.resolve("rest.pod"), rest);
+
+        ConflictResult atLimit = detect(TrackRules.CP4, "many.pod", "more.pod", "rest.pod");
+        assertEquals(2049, atLimit.trackCount());
+        assertTrue(atLimit.exceedsTrackLimit());
+        assertTrue(atLimit.trackLimitWarning().contains("2,049 tracks"));
+        assertTrue(atLimit.trackLimitWarning().contains("keeps the first 2,048"));
+
+        ConflictResult underLimit = detect(TrackRules.CP4, "many.pod", "rest.pod");
+        assertFalse(underLimit.exceedsTrackLimit());
+        assertEquals("", underLimit.trackLimitWarning());
+
+        assertFalse(detect(TrackRules.CP3, "many.pod", "more.pod", "rest.pod").exceedsTrackLimit());
     }
 
     @Test
@@ -110,7 +171,11 @@ class PodResourceConflictServiceTest {
     }
 
     private ConflictResult detect(String... entries) {
-        return new PodResourceConflictService().detect(tempDir, List.of(entries), new PodMetadataService());
+        return detect(TrackRules.CP4, entries);
+    }
+
+    private ConflictResult detect(TrackRules rules, String... entries) {
+        return new PodResourceConflictService().detect(tempDir, List.of(entries), new PodMetadataService(rules));
     }
 
     private static PodEntry entry(String name) {

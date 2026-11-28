@@ -61,7 +61,7 @@ public final class MainWindow extends JFrame {
     private Path gameRoot = Path.of(System.getProperty("user.dir", ".")).toAbsolutePath().normalize();
     private GameInstall gameInstall = MonsterExeDetector.detect(gameRoot);
     private PodMountList mountedPods = PodMountList.empty();
-    private final PodMetadataService metadataService = new PodMetadataService();
+    private final PodMetadataService metadataService = new PodMetadataService(gameInstall.trackRules());
     private final PodResourceConflictService conflictService = new PodResourceConflictService();
 
     private final DefaultListModel<PodListItem> mountedModel = new DefaultListModel<>();
@@ -321,6 +321,7 @@ public final class MainWindow extends JFrame {
         }
         gameRoot = chooser.getSelectedFile().toPath().toAbsolutePath().normalize();
         gameInstall = MonsterExeDetector.detect(gameRoot);
+        metadataService.setTrackRules(gameInstall.trackRules());
         updateMenuAvailability();
         metadataService.clear();
         loadPodIni(gameInstall.podIniPath(), false);
@@ -334,6 +335,7 @@ public final class MainWindow extends JFrame {
             Path selected = chooser.getSelectedFile().toPath().toAbsolutePath().normalize();
             gameRoot = selected.getParent() == null ? gameRoot : selected.getParent();
             gameInstall = MonsterExeDetector.detect(gameRoot);
+            metadataService.setTrackRules(gameInstall.trackRules());
             updateMenuAvailability();
             metadataService.clear();
             loadPodIni(selected, true);
@@ -389,7 +391,7 @@ public final class MainWindow extends JFrame {
             return;
         }
         syncModelToMounted();
-        if (!confirmVersionSuggestedLimit()) {
+        if (!confirmVersionSuggestedLimit() || !confirmTrackLimit()) {
             return;
         }
         try {
@@ -402,6 +404,21 @@ public final class MainWindow extends JFrame {
         } catch (IOException | UnsupportedOperationException ex) {
             JOptionPane.showMessageDialog(this, "The game could not be launched:\n" + ex.getMessage(), "JPodman", JOptionPane.WARNING_MESSAGE);
         }
+    }
+
+    /** Community Patch 4 lists at most 2,048 tracks; warn before launching with more. */
+    private boolean confirmTrackLimit() {
+        ConflictResult result = conflictService.detect(gameRoot, mountedPods.entries(), metadataService);
+        if (!result.exceedsTrackLimit()) {
+            return true;
+        }
+        int choice = JOptionPane.showConfirmDialog(
+                this,
+                result.trackLimitWarning() + "\n\nLaunch anyway?",
+                "Track Limit Warning",
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+        return choice == JOptionPane.OK_OPTION;
     }
 
     private boolean confirmVersionSuggestedLimit() {

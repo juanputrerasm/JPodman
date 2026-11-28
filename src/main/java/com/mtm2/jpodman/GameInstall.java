@@ -32,6 +32,15 @@ public record GameInstall(
                 .or(() -> versionInfo.map(MonsterVersionInfo::suggestedPodLimit));
     }
 
+    /**
+     * The track list rules of the detected engine. A build read from its version resource
+     * gives its own; when no version is known the newest engine's rules apply
+     * ({@link TrackRules#CP4}: every situation file is its own track).
+     */
+    public TrackRules trackRules() {
+        return versionInfo.map(MonsterVersionInfo::trackRules).orElse(TrackRules.CP4);
+    }
+
     public boolean hasMtmExecutable() {
         return mtmExecutable;
     }

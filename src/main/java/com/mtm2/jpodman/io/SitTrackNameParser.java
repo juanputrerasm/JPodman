@@ -4,7 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Locale;
 
-/** Extracts display names from MTM and Evo .SIT/.SI2 track files. */
+/** Extracts display names from MTM and Evo .SIT/.SI2/.SI3 track files (one text format). */
 public final class SitTrackNameParser {
     private static final String TRACK_NAME_LABEL = "Race Track Name";
     private static final byte[] TRAXXV1 = "TRAXXV1".getBytes(StandardCharsets.ISO_8859_1);
@@ -26,8 +26,34 @@ public final class SitTrackNameParser {
                 }
             }
         }
-        String extension = TrackScriptNames.isSi2(entryName) ? TrackScriptNames.SI2_EXTENSION : TrackScriptNames.SIT_EXTENSION;
-        return titleWithoutExtension(entryName, extension);
+        String extension = TrackScriptNames.extensionOf(entryName);
+        return titleWithoutExtension(entryName, extension == null ? TrackScriptNames.SIT_EXTENSION : extension);
+    }
+
+    /**
+     * The level a situation names: the first token of its first line, without any
+     * folder, cut at the first dot ({@code valpo4.lvl} gives {@code VALPO4}). Null
+     * when the first line is empty.
+     */
+    public static String levelName(byte[] sitBytes) {
+        byte[] textBytes = stripTraxxTail(sitBytes == null ? new byte[0] : sitBytes);
+        String text = new String(textBytes, StandardCharsets.ISO_8859_1);
+        int end = 0;
+        while (end < text.length() && text.charAt(end) != '\n' && text.charAt(end) != '\r') {
+            end++;
+        }
+        String[] tokens = text.substring(0, end).trim().split("\\s+");
+        if (tokens.length == 0 || tokens[0].isEmpty()) {
+            return null;
+        }
+        String token = tokens[0];
+        int slash = Math.max(token.lastIndexOf('/'), token.lastIndexOf('\\'));
+        token = token.substring(slash + 1);
+        int dot = token.indexOf('.');
+        if (dot >= 0) {
+            token = token.substring(0, dot);
+        }
+        return token.isEmpty() ? null : token.toUpperCase(Locale.ROOT);
     }
 
     /**

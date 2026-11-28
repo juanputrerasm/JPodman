@@ -58,17 +58,73 @@ class PodMetadataServiceTest {
     }
 
     @Test
-    void sitAndSi2OfOneStemAreOneTrackNamedByTheSi2() throws IOException {
+    void underCommunityPatch3SitAndSi2OfOneStemAreOneTrackNamedByTheSi2() throws IOException {
         Path pod = tempDir.resolve("dual.pod");
         writePod(pod, List.of(
                 entry("WORLD/DEMO.SIT", "x\n!Race Track Name\nDemo Classic\n"),
                 entry("WORLD/DEMO.SI2", "x\n!Race Track Name\nDemo HD\n"),
                 entry("WORLD/OTHER.SIT", "x\n!Race Track Name\nOther\n")));
 
-        PodMetadata metadata = new PodMetadataService().metadataFor(pod);
+        PodMetadata metadata = new PodMetadataService(TrackRules.CP3).metadataFor(pod);
 
         assertEquals(List.of("Demo HD", "Other"), metadata.tracks());
         assertEquals(List.of("DEMO.SIT", "DEMO.SI2", "OTHER.SIT"), metadata.trackResourceTitles());
+    }
+
+    @Test
+    void underCommunityPatch4EverySituationFileIsItsOwnTrack() throws IOException {
+        Path pod = tempDir.resolve("dual.pod");
+        writePod(pod, List.of(
+                entry("WORLD/DEMO.SIT", "x\n!Race Track Name\nDemo Classic\n"),
+                entry("WORLD/DEMO.SI2", "x\n!Race Track Name\nDemo HD\n"),
+                entry("WORLD/DEMO.SI3", "x\n!Race Track Name\nDemo Big\n")));
+
+        PodMetadata metadata = new PodMetadataService(TrackRules.CP4).metadataFor(pod);
+
+        assertEquals(List.of("Demo Classic", "Demo HD", "Demo Big (v6)"), metadata.tracks());
+        assertEquals(List.of("DEMO.SIT", "DEMO.SI2", "DEMO.SI3"), metadata.trackResourceTitles());
+    }
+
+    @Test
+    void changingTheTrackRulesRereadsTheCachedPod() throws IOException {
+        Path pod = tempDir.resolve("dual.pod");
+        writePod(pod, List.of(
+                entry("WORLD/DEMO.SIT", "x\n!Race Track Name\nDemo Classic\n"),
+                entry("WORLD/DEMO.SI2", "x\n!Race Track Name\nDemo HD\n")));
+        PodMetadataService service = new PodMetadataService(TrackRules.CP3);
+        assertEquals(List.of("Demo HD"), service.metadataFor(pod).tracks());
+
+        service.setTrackRules(TrackRules.CP4);
+
+        assertEquals(List.of("Demo Classic", "Demo HD"), service.metadataFor(pod).tracks());
+    }
+
+    @Test
+    void readsSi3TrackNameAndFallsBackToItsStem() throws IOException {
+        Path pod = tempDir.resolve("v6.pod");
+        writePod(pod, List.of(
+                entry("WORLD/BIGWORLD.SI3", "bigworld.lvl\n!Race Track Name\nBig World\n"),
+                entry("WORLD/NONAME.SI3", "noname.lvl\n")));
+
+        PodMetadata metadata = new PodMetadataService().metadataFor(pod);
+
+        assertEquals(List.of("Big World (v6)", "NONAME (v6)"), metadata.tracks());
+        assertEquals(List.of("BIGWORLD.SI3", "NONAME.SI3"), metadata.trackResourceTitles());
+    }
+
+    @Test
+    void marksCommunityPatch4RaceRulesOnlyBesideTheLevelInTheSameArchive() throws IOException {
+        Path pod = tempDir.resolve("rules.pod");
+        writePod(pod, List.of(
+                entry("WORLD/DRAG.SI2", "dragstrip.lvl 1\n!Race Track Name\nDrag Strip\n"),
+                entry("LEVELS/DRAGSTRIP.LVL", "lvl\n"),
+                entry("WORLD/DRAGSTRIP.CPX", "cpx\n"),
+                entry("WORLD/LOOSE.SIT", "loose.lvl\n!Race Track Name\nLoose\n"),
+                entry("WORLD/LOOSE.CPX", "cpx\n")));
+
+        PodMetadata metadata = new PodMetadataService().metadataFor(pod);
+
+        assertEquals(List.of("Drag Strip (CP4 rules)", "Loose"), metadata.tracks());
     }
 
     @Test

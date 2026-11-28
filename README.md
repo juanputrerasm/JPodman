@@ -37,7 +37,7 @@ Detected automatically from the executable in the game folder:
 | 4x4 Evo / 4x4 Evo 2 | `4x4.exe`, `4x42.exe` | 99 |
 
 Monster Truck Madness has three extras the others do not: executable version
-detection, the `system/monster.ini` editor, and registry repair. Those menu
+detection (MTM1, MTM2 retail, trial and patched, Community Patch 2, 3 and 4), the `system/monster.ini` editor, and registry repair. Those menu
 items are disabled in a non-MTM folder.
 
 The detected game also selects its system-POD profile. Non-Evo and generic folders
@@ -52,13 +52,26 @@ use the lists configured in Preferences. Evo 1 and Evo 2 use `STARTUP.POD`,
   right. Add, remove, and reorder; the mount order is what gets written.
 - **Reads inside your PODs.** Parses POD1, POD2 and EPD archives and shows the
   track and truck names each one contains, colour-coded in the list: MTM and
-  Evo 1/2 `.SIT` tracks, Community Patch 3 `.SI2` tracks, and MTM1, MTM2 and
-  Community Patch MTM2.1 `.TRK` trucks. A POD carrying both a `.SIT` and a
-  `.SI2` of one track lists it once, under the `.SI2` name.
-- **Conflict detection.** Flags PODs that define the same `.SIT`/`.SI2`/`.TRK` file,
-  since only one of them is used in game. A `.SI2` also clashes with a `.SIT` of
-  the same name in another POD, because Community Patch 3 plays the `.SI2` in its
-  place.
+  Evo 1/2 `.SIT` tracks, Community Patch 3 `.SI2` tracks, Community Patch 4
+  `.SI3` tracks (track format version 6), and MTM1, MTM2 and Community Patch
+  MTM2.1 `.TRK` trucks. A track name ends in `(v6)` for a `.SI3` track and in
+  `(CP4 rules)` when the POD carries Community Patch 4 race rules for its level
+  (`WORLD\<level>.CPX` beside `LEVELS\<level>.LVL`).
+- **Track rules follow the engine.** The executable's version resource tells the
+  builds apart, on every platform:
+  - Community Patch 4 2.0.52.4 and later list every `.SIT`, `.SI2` and `.SI3` as
+    its own track, known by its file name with the extension, so `FOO.SIT` and
+    `FOO.SI2` are two tracks. The same rules apply when the engine is unknown.
+  - Community Patch 3 (2.0.52.0), the Community Patch 4 2.0.52.2 betas and older
+    builds play a `.SI2` in place of the `.SIT` of the same stem. A POD carrying
+    both lists that track once, under the `.SI2` name.
+- **Conflict detection.** Flags PODs that define the same `.SIT`/`.SI2`/`.SI3`/`.TRK`
+  file, since only one of them is used in game. Under Community Patch 3 a `.SI2`
+  also clashes with a `.SIT` of the same name in another POD, because it plays the
+  `.SI2` in its place. A `.SI3` only ever clashes with another `.SI3`.
+- **Track limit awareness** (Community Patch 4). Community Patch 4 lists at most
+  2,048 tracks and keeps the first ones in `pod.ini` order; JPodman warns before
+  launching, and when a saved list is applied, if the mounted PODs carry more.
 - **System POD tagging.** The PODs the game needs are marked, and the list is
   editable in Preferences.
 - **Live filtering** on every list, plus an **Add...** button for POD files
@@ -146,7 +159,7 @@ Build named POD setups without touching the game until you are ready.
 - **Always include minimal system PODs** prepends the system PODs when the list
   is applied, so a track-only list still boots.
 - **Use This List** writes `pod.ini`, warning first about missing files and
-  resource conflicts.
+  resource conflicts, and about the Community Patch 4 track limit.
 
 ### Preferences
 
