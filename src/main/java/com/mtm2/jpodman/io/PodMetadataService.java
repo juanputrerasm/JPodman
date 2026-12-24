@@ -27,6 +27,9 @@ public final class PodMetadataService {
     /** Shown after a track name when its level carries Community Patch 4 race rules ({@code .CPX}). */
     public static final String RACE_RULES_MARK = "CP4 rules";
 
+    /** Shown after the name of an MTM2.2 destructible truck ({@code .TR2}). */
+    public static final String DESTRUCTIBLE_TRUCK_MARK = "TR2";
+
     private final PodArchiveReader reader = new PodArchiveReader();
     private final Map<Path, CacheEntry> cache = new HashMap<>();
     private volatile TrackRules trackRules;
@@ -115,13 +118,39 @@ public final class PodMetadataService {
             byte[] bytes = archive.getEntryBytes(entry);
             tracks.add(markedTrackName(archive, entry, bytes));
         }
+        // Every truck file counts as a resource. A .TRK beside a .TR2 of the same name is
+        // that truck again, for games that do not read .TR2, so the pair is listed once.
+        List<PodArchive.Entry> truckEntries = new ArrayList<>();
+        Set<String> tr2Stems = new HashSet<>();
+        for (PodArchive.Entry entry : archive.getEntries()) {
+            if (TrkTruckNameParser.isTruck(entry.name())) {
+                truckEntries.add(entry);
+                if (TrkTruckNameParser.isTr2(entry.name())) {
+                    tr2Stems.add(truckStem(entry));
+                }
+            }
+        }
         List<String> trucks = new ArrayList<>();
         List<String> truckResourceTitles = new ArrayList<>();
-        for (PodArchive.Entry entry : archive.getEntriesByExtension(".trk")) {
-            trucks.add(TrkTruckNameParser.displayName(archive.getEntryBytes(entry), entry.name()));
+        for (PodArchive.Entry entry : truckEntries) {
             truckResourceTitles.add(entry.title());
+            boolean tr2 = TrkTruckNameParser.isTr2(entry.name());
+            if (!tr2 && tr2Stems.contains(truckStem(entry))) {
+                continue;
+            }
+            String name = TrkTruckNameParser.displayName(archive.getEntryBytes(entry), entry.name());
+            trucks.add(tr2 ? name + " (" + DESTRUCTIBLE_TRUCK_MARK + ")" : name);
         }
         return new PodMetadata(tracks, trucks, trackResourceTitles, truckResourceTitles);
+    }
+
+    /** A truck entry's path without its extension, for matching a .TRK with its .TR2. */
+    private static String truckStem(PodArchive.Entry entry) {
+        String name = entry.name().replace('\\', '/').toUpperCase(Locale.ROOT);
+        while (name.startsWith("/")) {
+            name = name.substring(1);
+        }
+        return name.substring(0, name.length() - TrkTruckNameParser.TRK_EXTENSION.length());
     }
 
     /**

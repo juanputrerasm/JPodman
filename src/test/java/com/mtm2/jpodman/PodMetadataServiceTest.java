@@ -128,6 +128,20 @@ class PodMetadataServiceTest {
     }
 
     @Test
+    void aDestructibleTruckAndItsTrkAreListedOnce() throws IOException {
+        Path pod = tempDir.resolve("trucks.pod");
+        writePod(pod, List.of(
+                entry("TRUCK/BIG.TRK", "MTM2.1 truckName\nBig One\n"),
+                entry("truck/big.tr2", "MTM2.2 truckName\nBig Breaker\n"),
+                entry("TRUCK/RED.TRK", "truckName\nRed\n")));
+
+        PodMetadataService service = new PodMetadataService();
+
+        assertEquals("trucks.pod [Trucks:Big Breaker (TR2), Red]", service.displayLabel(tempDir, "trucks.pod"));
+        assertEquals(List.of("BIG.TRK", "BIG.TR2", "RED.TRK"), service.metadataFor(pod).truckResourceTitles());
+    }
+
+    @Test
     void readsMtm21TruckNamesFromPod() throws IOException {
         Path pod = tempDir.resolve("hdtruck.pod");
         writePod(pod, List.of(entry("TRUCK/GRAVEDIG.TRK", "MTM2.1 truckName\nGrave Digger HD\ntruckModelBaseName\ngravedig\n")));

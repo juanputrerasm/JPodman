@@ -19,6 +19,13 @@ class TrkTruckNameParserTest {
     }
 
     @Test
+    void readsAnMtm22DestructibleTruck() {
+        assertEquals("Total Destruction", TrkTruckNameParser.displayName(
+                bytes("MTM2.2 truckName\r\nTotal Destruction\r\ntruckModelBaseName\r\ntdframe\r\n"), "TRUCK/TDESTR21.TR2"));
+        assertEquals("TDESTR21", TrkTruckNameParser.displayName(bytes(""), "TRUCK/TDESTR21.TR2"));
+    }
+
+    @Test
     void extractsCommunityPatchMtm21TruckNameLabel() {
         assertEquals("Grave Digger HD", TrkTruckNameParser.displayName(
                 bytes("MTM2.1 truckName\r\nGrave Digger HD\r\ntruckModelBaseName\r\ngravedig\r\n"), "TRUCK/GRAVEDIG.TRK"));

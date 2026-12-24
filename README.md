@@ -53,8 +53,12 @@ use the lists configured in Preferences. Evo 1 and Evo 2 use `STARTUP.POD`,
 - **Reads inside your PODs.** Parses POD1, POD2 and EPD archives and shows the
   track and truck names each one contains, colour-coded in the list: MTM and
   Evo 1/2 `.SIT` tracks, Community Patch 3 `.SI2` tracks, Community Patch 4
-  `.SI3` tracks (track format version 6), and MTM1, MTM2 and Community Patch
-  MTM2.1 `.TRK` trucks. A track name ends in `(v6)` for a `.SI3` track and in
+  `.SI3` tracks (track format version 6), MTM1, MTM2 and Community Patch
+  MTM2.1 `.TRK` trucks, and MTM2.2 `.TR2`
+  [destructible trucks](https://openmtm2.github.io/proposals/destructible-trucks-tr2).
+  A `.TR2` truck's name ends in `(TR2)`: only games that read `.TR2`, such as OpenMTM2
+  and OpenMetalCrush, list it. A `.TRK` of the same name beside it is the same truck for
+  the other games, so the pair is listed once. A track name ends in `(v6)` for a `.SI3` track and in
   `(CP4 rules)` when the POD carries Community Patch 4 race rules for its level
   (`WORLD\<level>.CPX` beside `LEVELS\<level>.LVL`).
 - **Track rules follow the engine.** The executable's version resource tells the
@@ -65,7 +69,7 @@ use the lists configured in Preferences. Evo 1 and Evo 2 use `STARTUP.POD`,
   - Community Patch 3 (2.0.52.0), the Community Patch 4 2.0.52.2 betas and older
     builds play a `.SI2` in place of the `.SIT` of the same stem. A POD carrying
     both lists that track once, under the `.SI2` name.
-- **Conflict detection.** Flags PODs that define the same `.SIT`/`.SI2`/`.SI3`/`.TRK`
+- **Conflict detection.** Flags PODs that define the same `.SIT`/`.SI2`/`.SI3`/`.TRK`/`.TR2`
   file, since only one of them is used in game. Under Community Patch 3 a `.SI2`
   also clashes with a `.SIT` of the same name in another POD, because it plays the
   `.SI2` in its place. A `.SI3` only ever clashes with another `.SI3`.
